@@ -1,0 +1,17 @@
+{
+  "name": "ajaia-docs",
+  "version": "1.0.0",
+  "description": "Lightweight collaborative document editor: rich text, file import, sharing, SQLite persistence",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "test": "node --no-warnings --test test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mammoth": "^1.9.0",
+    "marked": "^16.0.0"
+  }
+}

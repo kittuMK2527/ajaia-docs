@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajaia Docs</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <section id="login" class="login" hidden>
+    <div class="login-card">
+      <h1>Ajaia Docs</h1>
+      <p>Sign in as a demo user. These are seeded accounts with no password, so reviewers can switch users to test sharing.</p>
+      <div id="user-buttons" class="user-buttons"></div>
+    </div>
+  </section>
+
+  <div id="app" class="app" hidden>
+    <aside class="sidebar">
+      <div class="brand">Ajaia Docs</div>
+      <div class="me"><span id="me-name"></span> <button id="logout" class="link">Switch user</button></div>
+      <button id="new-doc" class="primary">+ New document</button>
+      <label class="import">
+        Import file
+        <input id="import-file" type="file" accept=".txt,.md,.docx">
+      </label>
+      <p class="hint">Import .txt, .md or .docx (max 2 MB) as a new editable document.</p>
+      <h2>My documents</h2>
+      <ul id="owned" class="doc-list"></ul>
+      <h2>Shared with me</h2>
+      <ul id="shared" class="doc-list"></ul>
+    </aside>
+
+    <main class="main">
+      <div id="empty" class="empty">Pick a document on the left, create a new one, or import a file.</div>
+      <div id="editor-wrap" hidden>
+        <header class="doc-header">
+          <input id="title" class="title" maxlength="200" aria-label="Document title">
+          <span id="status" class="status" role="status"></span>
+          <button id="share-btn">Share</button>
+          <button id="export-md">Export .md</button>
+          <button id="delete-doc" class="danger">Delete</button>
+        </header>
+        <div id="meta" class="meta"></div>
+        <div id="banner" class="banner" hidden></div>
+        <div id="editor"></div>
+      </div>
+    </main>
+
+    <dialog id="share-dialog">
+      <form method="dialog" id="share-form">
+        <h3>Share document</h3>
+        <div class="share-row">
+          <select id="share-email" aria-label="User"></select>
+          <select id="share-role" aria-label="Role">
+            <option value="editor">Can edit</option>
+            <option value="viewer">Can view</option>
+          </select>
+          <button id="share-add" type="button" class="primary">Share</button>
+        </div>
+        <p id="share-error" class="error" role="alert"></p>
+        <h4>People with access</h4>
+        <ul id="share-list" class="share-list"></ul>
+        <div class="dialog-actions"><button value="close">Done</button></div>
+      </form>
+    </dialog>
+  </div>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+  <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+  <script src="/main.js"></script>
+</body>
+</html>

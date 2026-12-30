@@ -1,0 +1,4 @@
+Release checklist
+
+Run the tests
+Deploy to Render
