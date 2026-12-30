@@ -1,1 +1,3 @@
-Live product: <pending deploy>
+Live product: https://ajaia-docs-6wt1.onrender.com
+Demo accounts (no password): alice@ajaia.test, bob@ajaia.test, carol@ajaia.test
+Note: free Render instance sleeps when idle; the first request can take about 50 seconds.

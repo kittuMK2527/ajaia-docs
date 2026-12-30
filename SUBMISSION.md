@@ -2,11 +2,14 @@
 
 ## Links
 
-- **Live product:** see `LIVE_URL.txt`
+- **Live product:** https://ajaia-docs-6wt1.onrender.com (free instance, so the first load after idle can take about 50 s)
+- **Source:** https://github.com/kittuMK2527/ajaia-docs. The same code is in `ajaia-docs-source.zip` in this folder
 - **Walkthrough video:** see `VIDEO_URL.txt`
 - **Demo accounts (no password):** alice@ajaia.test, bob@ajaia.test, carol@ajaia.test. Pick one on the start screen; "Switch user" changes accounts.
 
 ## What's in this folder
+
+The Drive folder holds the docs and screenshots as separate files, plus `ajaia-docs-source.zip` with the full repository. Inside the zip:
 
 | Path | What |
 |---|---|
