@@ -4,65 +4,100 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ajaia Docs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-doc" viewBox="0 0 20 20"><path d="M5.5 2.75h6l3.75 3.75v10.75H5.5z M11.5 2.75V6.5h3.75 M8 10.25h4.5 M8 13h4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4.5v11 M4.5 10h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 20 20"><path d="M10 13V3.75 M6.5 7.25 10 3.75l3.5 3.5 M4 12.5v3.75h12V12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 20 20"><circle cx="7.5" cy="7" r="2.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.75 16.25c.6-2.75 2.5-4.25 4.75-4.25s4.15 1.5 4.75 4.25 M14.5 6.5v5 M12 9h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 20 20"><path d="M10 3.75V13 M6.5 9.5 10 13l3.5-3.5 M4 12.5v3.75h12V12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 20 20"><path d="M3.75 5.5h12.5 M8 5.5V3.75h4V5.5 M5.5 5.5l.75 10.75h7.5l.75-10.75" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 20 20"><rect x="4.5" y="8.5" width="11" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 8.5V6.25a3 3 0 0 1 6 0V8.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  </svg>
+
   <section id="login" class="login" hidden>
     <div class="login-card">
-      <h1>Ajaia Docs</h1>
-      <p>Sign in as a demo user. These are seeded accounts with no password, so reviewers can switch users to test sharing.</p>
+      <div class="brand brand-lg"><span class="mark" aria-hidden="true">A</span>Ajaia Docs</div>
+      <h1>Choose a demo account</h1>
+      <p>Seeded users, no password. Switch between them to see sharing from each side.</p>
       <div id="user-buttons" class="user-buttons"></div>
     </div>
   </section>
 
   <div id="app" class="app" hidden>
     <aside class="sidebar">
-      <div class="brand">Ajaia Docs</div>
-      <div class="me"><span id="me-name"></span> <button id="logout" class="link">Switch user</button></div>
-      <button id="new-doc" class="primary">+ New document</button>
-      <label class="import">
-        Import file
-        <input id="import-file" type="file" accept=".txt,.md,.docx">
-      </label>
-      <p class="hint">Import .txt, .md or .docx (max 2 MB) as a new editable document.</p>
-      <h2>My documents</h2>
-      <ul id="owned" class="doc-list"></ul>
-      <h2>Shared with me</h2>
-      <ul id="shared" class="doc-list"></ul>
+      <div class="brand"><span class="mark" aria-hidden="true">A</span>Ajaia Docs</div>
+      <div class="actions">
+        <button id="new-doc" class="primary wide"><svg class="icon"><use href="#i-plus"/></svg>New document</button>
+        <label class="import">
+          <svg class="icon"><use href="#i-upload"/></svg>Import file
+          <input id="import-file" type="file" accept=".txt,.md,.docx">
+        </label>
+        <p class="hint">.txt, .md or .docx, up to 2 MB. Opens as a new document.</p>
+      </div>
+      <nav class="lists" aria-label="Documents">
+        <h2>My documents</h2>
+        <ul id="owned" class="doc-list"></ul>
+        <h2>Shared with me</h2>
+        <ul id="shared" class="doc-list"></ul>
+      </nav>
+      <div class="me">
+        <span id="me-avatar" class="avatar" aria-hidden="true"></span>
+        <span id="me-name" class="me-name"></span>
+        <button id="logout" class="ghost small">Switch user</button>
+      </div>
     </aside>
 
     <main class="main">
-      <div id="empty" class="empty">Pick a document on the left, create a new one, or import a file.</div>
+      <div id="empty" class="empty">
+        <svg class="empty-icon"><use href="#i-doc"/></svg>
+        <h2>No document open</h2>
+        <p>Pick one from the sidebar, start a new document, or import a file.</p>
+      </div>
       <div id="editor-wrap" hidden>
         <header class="doc-header">
-          <input id="title" class="title" maxlength="200" aria-label="Document title">
-          <span id="status" class="status" role="status"></span>
-          <button id="share-btn">Share</button>
-          <button id="export-md">Export .md</button>
-          <button id="delete-doc" class="danger">Delete</button>
+          <div class="title-block">
+            <input id="title" class="title" maxlength="200" aria-label="Document title">
+            <div class="sub">
+              <span id="meta" class="meta"></span>
+              <span id="status" class="status" role="status"></span>
+            </div>
+          </div>
+          <div class="doc-actions">
+            <button id="share-btn" class="primary"><svg class="icon"><use href="#i-share"/></svg>Share</button>
+            <button id="export-md" class="ghost" title="Download as Markdown"><svg class="icon"><use href="#i-download"/></svg>Export .md</button>
+            <button id="delete-doc" class="ghost danger icon-only" title="Delete document" aria-label="Delete document"><svg class="icon"><use href="#i-trash"/></svg></button>
+          </div>
         </header>
-        <div id="meta" class="meta"></div>
         <div id="banner" class="banner" hidden></div>
-        <div id="editor"></div>
+        <div class="page">
+          <div id="editor"></div>
+        </div>
       </div>
     </main>
 
     <dialog id="share-dialog">
       <form method="dialog" id="share-form">
         <h3>Share document</h3>
+        <p class="dialog-sub">People you add see it under "Shared with me".</p>
         <div class="share-row">
           <select id="share-email" aria-label="User"></select>
           <select id="share-role" aria-label="Role">
             <option value="editor">Can edit</option>
             <option value="viewer">Can view</option>
           </select>
-          <button id="share-add" type="button" class="primary">Share</button>
+          <button id="share-add" type="button" class="primary">Add</button>
         </div>
         <p id="share-error" class="error" role="alert"></p>
         <h4>People with access</h4>
         <ul id="share-list" class="share-list"></ul>
-        <div class="dialog-actions"><button value="close">Done</button></div>
+        <div class="dialog-actions"><button value="close" class="ghost">Done</button></div>
       </form>
     </dialog>
   </div>

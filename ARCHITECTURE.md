@@ -30,6 +30,15 @@ One process serves the static frontend and the JSON API. No build step, three ru
 | Import converts to HTML on the server, then to a Delta in the browser | mammoth/marked live on the server; Quill's clipboard keeps only formats it supports | Formats Quill doesn't support (tables, images) are dropped |
 | 404 for docs you can't see | Doesn't reveal that a document exists | Slightly less helpful error for a mistyped link |
 
+## Interface
+
+The editor follows the familiar document-app layout: a sidebar for documents and a white "page" on a warm grey background.
+- **Type:** a serif face (Source Serif 4) for document text and IBM Plex Sans for the interface. Text lines are capped at a comfortable reading width.
+- **Colour:** one deep-teal accent, used only for actions and states.
+- **Status cues:** role labels (Can edit / View only), initials avatars, a save-state dot (saved / saving / failed), and a read-only banner for viewers.
+- **Toolbar:** sticky, so it stays reachable in long documents.
+- **Layout:** works down to phone width.
+
 ## Deliberately cut
 
 - **Real-time co-editing.** The biggest cut. It needs a sync layer (Yjs or OT plus websockets) and presence. I chose a solid single-editor flow with conflict detection over a shaky live one.

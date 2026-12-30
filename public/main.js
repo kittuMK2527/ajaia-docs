@@ -30,6 +30,15 @@ function toast(msg) {
   toast.timer = setTimeout(() => (t.hidden = true), 3500);
 }
 
+// Initials avatar with a stable hue per person, so the same user looks the same everywhere.
+function avatar(name, el = document.createElement('span')) {
+  el.className = 'avatar';
+  el.textContent = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  el.style.setProperty('--hue', [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7));
+  return el;
+}
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text ?? '' });
+
 const when = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
 // ---------- auth ----------
@@ -39,9 +48,9 @@ async function showLogin() {
   const users = await api('/api/users');
   $('user-buttons').replaceChildren(...users.map((u) => {
     const b = document.createElement('button');
-    b.innerHTML = `<strong></strong><small></small>`;
-    b.querySelector('strong').textContent = u.name;
-    b.querySelector('small').textContent = u.email;
+    const who = el('span', 'who');
+    who.append(el('strong', '', u.name), el('small', '', u.email));
+    b.append(avatar(u.name), who);
     b.onclick = async () => { me = await api('/api/login', { method: 'POST', body: JSON.stringify({ email: u.email }) }); start(); };
     return b;
   }));
@@ -63,10 +72,9 @@ async function refreshLists() {
       const a = document.createElement('a');
       a.href = `#/doc/${d.id}`;
       a.className = current?.id === d.id ? 'active' : '';
-      a.textContent = d.title;
-      const s = document.createElement('small');
-      s.textContent = sharedList ? `${d.owner_name} · ${d.role === 'editor' ? 'can edit' : 'view only'}` : `Edited ${when(d.updated_at)}`;
-      a.append(s);
+      const s = el('small', '', sharedList ? d.owner_name : `Edited ${when(d.updated_at)}`);
+      if (sharedList) s.append(el('span', `tag ${d.role}`, d.role === 'editor' ? 'Can edit' : 'View only'));
+      a.append(el('span', 't', d.title), s);
       li.append(a);
       return li;
     }) : [Object.assign(document.createElement('li'), { className: 'none', textContent: sharedList ? 'Nothing shared with you yet' : 'No documents yet' })]));
@@ -99,7 +107,10 @@ async function openDoc(id) {
 }
 
 const shareSummary = (shares) => (shares?.length ? `shared with ${shares.length} ${shares.length === 1 ? 'person' : 'people'}` : 'private');
-const setStatus = (s) => ($('status').textContent = s);
+const setStatus = (s) => {
+  $('status').textContent = s;
+  $('status').dataset.state = s.startsWith('Saved') ? 'saved' : s === 'Not saved' ? 'error' : 'pending';
+};
 
 function scheduleSave() {
   if (!current || current.role === 'viewer') return;
@@ -176,18 +187,27 @@ async function renderShareDialog() {
   const users = await api('/api/users');
   const taken = new Set([me.id, ...(current.shares || []).map((s) => s.user_id)]);
   $('share-email').replaceChildren(...users.filter((u) => !taken.has(u.id)).map((u) => new Option(`${u.name} (${u.email})`, u.email)));
-  $('share-add').disabled = !$('share-email').options.length;
+  const none = !$('share-email').options.length;
+  if (none) $('share-email').append(new Option('Everyone already has access', ''));
+  $('share-add').disabled = $('share-email').disabled = $('share-role').disabled = none;
   $('share-list').replaceChildren(
-    Object.assign(document.createElement('li'), { textContent: `${me.name} (you) · Owner` }),
+    person(me, 'Owner', '(you)'),
     ...(current.shares || []).map((s) => {
-      const li = document.createElement('li');
-      li.textContent = `${s.name} · ${s.role === 'editor' ? 'Can edit' : 'Can view'}`;
+      const li = person(s, s.role === 'editor' ? 'Can edit' : 'Can view');
       const rm = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Remove', className: 'link' });
       rm.onclick = async () => { current.shares = await api(`/api/docs/${current.id}/shares/${s.user_id}`, { method: 'DELETE' }); afterShareChange(); };
       li.append(rm);
       return li;
     }),
   );
+}
+
+function person(u, role, note = '') {
+  const li = document.createElement('li');
+  const who = el('span', 'who', `${u.name} ${note}`.trim());
+  who.append(el('small', '', u.email));
+  li.append(avatar(u.name), who, el('span', 'role', role));
+  return li;
 }
 
 function afterShareChange() {
@@ -252,6 +272,7 @@ async function start() {
   $('login').hidden = true;
   $('app').hidden = false;
   $('me-name').textContent = me.name;
+  avatar(me.name, $('me-avatar'));
   window.onhashchange = route;
   route();
 }
