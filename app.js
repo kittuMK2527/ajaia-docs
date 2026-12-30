@@ -1,12 +1,13 @@
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { Worker } = require('node:worker_threads');
 const express = require('express');
-const mammoth = require('mammoth');
-const { marked } = require('marked');
 const { openDb, seedDemoDocs } = require('./db');
 
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 const IMPORT_TYPES = ['.txt', '.md', '.docx'];
+const IMPORT_TIMEOUT_MS = 4000;
+const ALLOWED_FORMATS = { bold: 'boolean', italic: 'boolean', underline: 'boolean', link: 'string', header: 'number', list: 'string' };
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -23,13 +24,34 @@ function validTitle(t) {
 function validContent(c) {
   // Quill Delta: { ops: [...] }. Stored as JSON text; rendered only through Quill, never as raw HTML.
   if (!c || typeof c !== 'object' || !Array.isArray(c.ops)) throw new HttpError(400, 'Content must be a Quill delta ({ ops: [] })');
-  return JSON.stringify(c);
+  // Text inserts with the editor's own formats only: no embeds (iframes, images) and no ops that would break loading for others.
+  for (const op of c.ops) {
+    if (!op || typeof op !== 'object' || typeof op.insert !== 'string' || Object.keys(op).some((k) => k !== 'insert' && k !== 'attributes')) {
+      throw new HttpError(400, 'Content may only contain text');
+    }
+    for (const [k, v] of Object.entries(op.attributes || {})) {
+      if (typeof v !== ALLOWED_FORMATS[k]) throw new HttpError(400, `Unsupported format: ${k}`);
+    }
+  }
+  return JSON.stringify({ ops: c.ops });
+}
+
+// Converts .md/.docx in a worker with a time and heap cap: marked can take seconds on crafted input and a small .docx can inflate to gigabytes.
+function convertInWorker(ext, buf) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(path.join(__dirname, 'import-worker.js'), { workerData: { ext, buf }, resourceLimits: { maxOldGenerationSizeMb: 96 } });
+    const done = (fn) => (arg) => { clearTimeout(timer); worker.terminate(); fn(arg); };
+    const timer = setTimeout(done(() => reject(new HttpError(422, 'This file is too complex to import'))), IMPORT_TIMEOUT_MS);
+    worker.once('message', done((m) => (m.error ? reject(new HttpError(400, `Could not read this ${ext} file`)) : resolve(m.html))));
+    worker.once('error', done(() => reject(new HttpError(422, 'This file is too large or complex to import'))));
+  });
 }
 
 function createApp({ dbFile = ':memory:', secret = crypto.randomBytes(32).toString('hex'), seed = false } = {}) {
   const db = openDb(dbFile);
   if (seed) seedDemoDocs(db);
   const app = express();
+  app.locals.db = db; // keeps the connection reachable: on older Node 22, a collected DatabaseSync finalizes every prepared statement
   app.use(express.json({ limit: '1mb' }));
   app.use(express.static(path.join(__dirname, 'public')));
 
@@ -158,13 +180,9 @@ function createApp({ dbFile = ':memory:', secret = crypto.randomBytes(32).toStri
     const ext = path.extname(name).toLowerCase();
     if (!IMPORT_TYPES.includes(ext)) throw new HttpError(415, `Unsupported file type. Use ${IMPORT_TYPES.join(', ')}`);
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, 'The file is empty');
-    let html;
-    if (ext === '.docx') {
-      try { html = (await mammoth.convertToHtml({ buffer: req.body })).value; } catch { throw new HttpError(400, 'Could not read this .docx file'); }
-    } else {
-      const text = req.body.toString('utf8');
-      html = ext === '.md' ? marked.parse(text) : text.split(/\r?\n/).map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join('');
-    }
+    const html = ext === '.txt'
+      ? req.body.toString('utf8').split(/\r?\n/).map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join('')
+      : await convertInWorker(ext, req.body);
     res.json({ title: path.basename(name, ext).slice(0, 200) || 'Imported document', html });
   });
 

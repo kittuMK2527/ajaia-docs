@@ -86,3 +86,31 @@ test('demo seed gives a fresh deployment owned and shared documents', async () =
   srv.close();
   assert.deepEqual(lists.shared.map((d) => [d.id, d.role]), [['demo-welcome', 'viewer']]);
 });
+
+test('import survives hostile files: slow markdown and a docx bomb are refused, server keeps serving', async () => {
+  const alice = await login('alice@ajaia.test');
+  const t = Date.now();
+  const slow = await alice('/api/import', { method: 'POST', headers: { 'content-type': 'text/markdown', 'x-filename': 'slow.md' }, body: '**a '.repeat(10000) });
+  assert.equal(slow.status, 422);
+  assert.ok(Date.now() - t < 8000, 'conversion is cut off quickly');
+
+  const JSZip = require('jszip');
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  zip.file('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/document.xml', `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${'<w:p><w:r><w:t>a</w:t></w:r></w:p>'.repeat(1500000)}</w:body></w:document>`);
+  const bomb = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 9 } });
+  const res = await alice('/api/import', { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-filename': 'bomb.docx' }, body: bomb });
+  assert.ok([413, 422].includes(res.status), `bomb rejected, got ${res.status}`);
+  assert.equal((await alice('/api/docs')).status, 200);
+});
+
+test('editors cannot store malformed or embed content', async () => {
+  const alice = await login('alice@ajaia.test');
+  const doc = await (await alice('/api/docs', { method: 'POST', body: JSON.stringify({ title: 'X' }) })).json();
+  const patch = (content) => alice(`/api/docs/${doc.id}`, { method: 'PATCH', body: JSON.stringify({ content }) });
+  assert.equal((await patch({ ops: [null] })).status, 400);
+  assert.equal((await patch({ ops: [{ insert: { video: 'https://attacker.example' } }] })).status, 400);
+  assert.equal((await patch({ ops: [{ insert: 'hi', attributes: { script: 'x' } }, { insert: '\n' }] })).status, 400);
+  assert.equal((await patch({ ops: [{ insert: 'ok', attributes: { bold: true, link: 'https://ajaia.ai' } }, { insert: '\n', attributes: { list: 'bullet' } }] })).status, 200);
+});

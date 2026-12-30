@@ -20,8 +20,16 @@
 - **Kept access checks server-side.** Hiding buttons in the UI is not access control. Every route goes through one role check, and the tests hit the API directly as a viewer and as an outsider.
 - **Added things the first pass skipped:** stale-save detection (409), a 404 rather than 403 for documents you can't see, escaping `.txt` imports, and storing Delta JSON instead of raw HTML.
 
+- **Ran an AI security review and verified each finding before fixing it.** All three findings held up:
+  - **Markdown:** a crafted 40 KB `.md` file blocked the server for 12.5 s. I measured this myself.
+  - **.docx:** a small file can inflate to gigabytes when converted (a zip bomb).
+  - **Content:** an editor could save a video embed (an iframe) or a `null` op that breaks loading for everyone.
+
+  Fixes: conversion runs in a worker thread with a time and memory cap; the server accepts only text plus the editor's own formats; Quill is limited to the same formats. Each fix has a test that failed first.
+- **Fixed a crash that appeared only in deployment.** Render ran Node 22.14 and every query failed with "statement has been finalized". On that version, the garbage collector could free the SQLite connection object while its prepared statements were still in use. I read the Render logs, kept a reference to the connection, and pinned a newer Node 22.
+
 ## How I verified it
 
-- **Correctness:** `npm test` (5 passing). They exercise the HTTP API end to end, including permission failures, not just happy paths.
+- **Correctness:** `npm test` (7 passing). They exercise the HTTP API end to end, including permission failures, not just happy paths.
 - **UX:** clicked through the real flow in a browser. Create → type bold text and a list → autosave status → refresh → share with Bob as viewer → switch to Bob → read-only banner, no toolbar → import a Markdown file with headings, bold, italics and both list types. Screenshots are in `screenshots/`.
 - **Reliability:** checked the browser console for errors. The only one was the expected 401 before sign-in. Also checked that bad input (empty title, HTML string as content, `.pdf` upload, no session) returns the right 4xx with a readable message.

@@ -4,7 +4,8 @@
 
 ```
 public/ (static, no build step)        server (Express 5)                 SQLite (node:sqlite)
-  index.html  Quill 2 from CDN   --->   app.js  REST API + access checks  --->  users
+  index.html  Quill 2 from CDN   --->   app.js  REST API + access checks
+                                        import-worker.js  .md/.docx conversion, capped  --->  users
   main.js     editor, lists,            db.js   schema + demo seed            documents (Delta JSON)
               share dialog, import      server.js  env + listen               shares (doc, user, role)
 ```

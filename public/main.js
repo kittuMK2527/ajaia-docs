@@ -7,6 +7,8 @@ let dirty = false;
 const quill = new Quill('#editor', {
   theme: 'snow',
   placeholder: 'Start writing…',
+  // Must match ALLOWED_FORMATS in app.js; anything else (embeds, code blocks) is dropped on paste and import.
+  formats: ['bold', 'italic', 'underline', 'link', 'header', 'list'],
   modules: {
     toolbar: [[{ header: [1, 2, 3, false] }], ['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['link', 'clean']],
   },

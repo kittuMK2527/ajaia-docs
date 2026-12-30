@@ -16,10 +16,10 @@
 | `SUBMISSION.md` | This file |
 | `LIVE_URL.txt` | Deployed URL |
 | `VIDEO_URL.txt` | Walkthrough video URL |
-| `server.js`, `app.js`, `db.js` | Backend: Express 5 API, access checks, SQLite schema and demo seed |
+| `server.js`, `app.js`, `db.js`, `import-worker.js` | Backend: Express 5 API, access checks, SQLite schema and demo seed, sandboxed file conversion |
 | `public/` | Frontend: `index.html`, `main.js` (Quill editor, sharing, import, export), `style.css` |
-| `test/api.test.js` | 5 automated API tests (`npm test`) |
-| `samples/` | Files to try the import with (`.md`, `.txt`) |
+| `test/api.test.js` | 7 automated API tests (`npm test`) |
+| `samples/` | Files to try the import with (`.md`, `.txt`, `.docx`) |
 | `screenshots/` | Sign-in, editor, share dialog, read-only viewer, Markdown import |
 | `render.yaml`, `package.json`, `package-lock.json` | Deployment blueprint and dependencies |
 
