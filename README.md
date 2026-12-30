@@ -2,7 +2,7 @@
 
 A lightweight collaborative document editor: create, format, import and share documents, with a small Node + SQLite backend.
 
-**Live:** https://ajaia-docs-6wt1.onrender.com · **Walkthrough video:** see `VIDEO_URL.txt`
+**Live:** https://ajaia-docs-6wt1.onrender.com · **Walkthrough video:** https://drive.google.com/file/d/1LdpD2yAYSp3oY7YIAkBAD4fbohJHI_S4/view?usp=sharing
 
 ## Demo accounts (no password)
 
